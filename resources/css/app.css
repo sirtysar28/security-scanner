@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@source '../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+/*
+|--------------------------------------------------------------------------
+| Website Security Scanner — custom styles
+|--------------------------------------------------------------------------
+*/
+
+/* Scrollbar gelap */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+::-webkit-scrollbar-track {
+    background: theme(--color-slate-950);
+}
+::-webkit-scrollbar-thumb {
+    background: theme(--color-slate-700);
+    border-radius: 8px;
+    border: 2px solid theme(--color-slate-950);
+}
+::-webkit-scrollbar-thumb:hover {
+    background: theme(--color-slate-600);
+}
+
+html {
+    scrollbar-color: theme(--color-slate-700) theme(--color-slate-950);
+}
+
+/* Animasi pulse dot */
+@keyframes soft-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+.animate-pulse {
+    animation: soft-pulse 2.4s ease-in-out infinite;
+}
+
+/* Pre snippet tidak wrap */
+pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Input file: sembunyikan nama file panjang */
+input[type='file']::file-selector-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* PWA: sembunyikan UI scaling saat standalone */
+@media all and (display-mode: standalone) {
+    body {
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    input, textarea, select {
+        user-select: text;
+        -webkit-user-select: text;
+    }
+}
