@@ -48,14 +48,6 @@ php artisan serve
 # buka http://localhost:8000
 ```
 
-### Akun bawaan (seeder)
-
-| Peran | Email | Password |
-|---|---|---|
-| Admin | `admin@wss.local` | `Admin#2026` |
-| User | `user@wss.local` | `User#2026` |
-
-> Seeded juga: **8 rule deteksi bawaan** + **website demo** yang menunjuk ke folder `demo-site/` berisi contoh webshell/backdoor untuk mencoba scanner. Jalankan **Scan Now** dari dashboard.
 
 ### Uji coba cepat
 1. Login → dashboard → tombol **Scan** pada kartu *Demo Website (uji scanner)*
