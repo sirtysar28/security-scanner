@@ -29,11 +29,33 @@
         <p class="text-sm text-slate-400">{{ $scan->website?->domain }} &bull; {{ $scan->started_at?->format('d M Y H:i') }} &bull; durasi {{ $scan->durationLabel() }}</p>
     </div>
     @if($scan->status === 'completed')
-        <form method="POST" action="{{ route('websites.scan', [$scan->website_id, 'full']) }}" class="shrink-0">
-            @csrf
-            <button class="hidden sm:inline-block rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition">Scan Ulang</button>
-        </form>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ route('scans.pdf', $scan) }}" class="hidden sm:inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-red-400 hover:bg-red-500/20 transition" title="Download laporan dalam format PDF">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C7 2 3 3.5 3 5.5v13C3 20.5 7 22 12 22s9-1.5 9-3.5v-13C21 3.5 17 2 12 2zm0 2c4.4 0 7 1.2 7 1.5S16.4 7 12 7 5 5.8 5 5.5 7.6 4 12 4zM5 7.9c1.9.9 4.5 1.3 7 1.3s5.1-.4 7-1.3V11c0 .3-2.6 1.5-7 1.5S5 11.3 5 11V7.9zm0 5.4c1.9.9 4.5 1.3 7 1.3s5.1-.4 7-1.3V18.5c0 .3-2.6 1.5-7 1.5s-7-1.2-7-1.5v-5.2z"/></svg>
+                Export PDF
+            </a>
+            <form method="POST" action="{{ route('websites.scan', [$scan->website_id, 'full']) }}">
+                @csrf
+                <button class="hidden sm:inline-block rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition">Scan Ulang</button>
+            </form>
+        </div>
     @endif
+</div>
+
+<div class="sm:hidden -mt-2 mb-5 flex gap-2">
+    @if($scan->status === 'completed')
+        <a href="{{ route('scans.pdf', $scan) }}" class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-bold text-red-400">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C7 2 3 3.5 3 5.5v13C3 20.5 7 22 12 22s9-1.5 9-3.5v-13C21 3.5 17 2 12 2zm0 2c4.4 0 7 1.2 7 1.5S16.4 7 12 7 5 5.8 5 5.5 7.6 4 12 4zM5 7.9c1.9.9 4.5 1.3 7 1.3s5.1-.4 7-1.3V11c0 .3-2.6 1.5-7 1.5S5 11.3 5 11V7.9zm0 5.4c1.9.9 4.5 1.3 7 1.3s5.1-.4 7-1.3V18.5c0 .3-2.6 1.5-7 1.5s-7-1.2-7-1.5v-5.2z"/></svg>
+            Export PDF
+        </a>
+    @endif
+    <form method="POST" action="{{ route('scans.destroy', $scan) }}" onsubmit="return confirm('Hapus riwayat scan {{ $scan->code }}? Semua data laporan dan ancamannya juga akan terhapus.')" class="flex-1">
+        @csrf @method('DELETE')
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-sm font-bold text-slate-300 hover:bg-red-500/20 hover:text-red-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.9 12.6a2 2 0 01-2 1.9H7.9a2 2 0 01-2-1.9L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            Hapus Riwayat
+        </button>
+    </form>
 </div>
 
 @if($scan->status === 'failed')

@@ -3,8 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Scan;
+use App\Models\Setting;
+use App\Models\Threat;
 use App\Models\Website;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ScanController extends Controller
 {
@@ -55,6 +59,52 @@ class ScanController extends Controller
         ]);
 
         return back()->with('success', 'Status ancaman diperbarui.');
+    }
+
+    public function exportPdf(Request $request, Scan $scan)
+    {
+        $this->authorizeScan($request, $scan);
+        $scan->load('website');
+
+        $threats = $scan->threats()->orderByRaw("
+            CASE severity
+                WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3
+                WHEN 'low' THEN 4 ELSE 5 END
+        ")->get();
+
+        $files = $scan->files()
+            ->where('status', '!=', 'clean')
+            ->orderByDesc('risk_score')
+            ->limit(150)
+            ->get();
+
+        $logo = public_path('images/logo.png');
+        if ($custom = Setting::get('app_logo')) {
+            $path = Storage::disk('public')->path($custom);
+            $logo = is_file($path) ? $path : $logo;
+        }
+        $logo = is_file($logo) ? $logo : null;
+
+        $pdf = Pdf::loadView('scans.pdf', compact('scan', 'threats', 'files', 'logo'));
+        $pdf->setPaper('a4', 'portrait');
+        $pdf->setOption('isPhpEnabled', true);
+
+        return $pdf->download('Laporan-Scan-'.$scan->code.'-'.now()->format('Ymd-His').'.pdf');
+    }
+
+    public function destroy(Request $request, Scan $scan)
+    {
+        $this->authorizeScan($request, $scan);
+
+        if (in_array($scan->status, ['pending', 'running'])) {
+            return back()->with('error', 'Scan '.$scan->code.' sedang berjalan, tidak bisa dihapus.');
+        }
+
+        $code = $scan->code;
+        $scan->delete(); // threats, files & event terkait ikut terhapus (cascade)
+
+        return redirect()->route('scans.index')
+            ->with('success', 'Riwayat scan '.$code.' beserta laporannya berhasil dihapus.');
     }
 
     protected function authorizeScan(Request $request, Scan $scan): void

@@ -44,6 +44,8 @@ Route::middleware(['auth'])->group(function () {
     // Scans & threats
     Route::get('/scans', [ScanController::class, 'index'])->name('scans.index');
     Route::get('/scans/{scan}', [ScanController::class, 'show'])->name('scans.show');
+    Route::get('/scans/{scan}/pdf', [ScanController::class, 'exportPdf'])->name('scans.pdf');
+    Route::delete('/scans/{scan}', [ScanController::class, 'destroy'])->name('scans.destroy');
     Route::patch('/scans/{scan}/threats/{threat}', [ScanController::class, 'updateThreat'])->name('threats.update');
 
     // Detection rules (admin only)
