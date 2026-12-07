@@ -37,6 +37,23 @@
                     value="{{ old('app_name', \App\Models\Setting::get('app_name', config('app.name'))) }}">
             </div>
 
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="app_footer_url" class="block text-sm font-medium text-slate-300 mb-1.5">Link Domain di Footer PDF</label>
+                    <input id="app_footer_url" name="app_footer_url" type="text" maxlength="255" placeholder="https://security-scanner.trijayasolution.com/"
+                        class="w-full rounded-xl border border-slate-700 bg-slate-800/70 text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 outline-none px-4 py-2.5"
+                        value="{{ old('app_footer_url', trim((string) \App\Models\Setting::get('app_footer_url', '')) ?: 'https://security-scanner.trijayasolution.com/') }}">
+                    <p class="mt-1 text-[11px] text-slate-500">Tampil di footer setiap halaman laporan PDF.</p>
+                </div>
+                <div>
+                    <label for="app_powered_by" class="block text-sm font-medium text-slate-300 mb-1.5">Powered By (Footer PDF)</label>
+                    <input id="app_powered_by" name="app_powered_by" type="text" maxlength="120" placeholder="Powered by Trijaya Solution"
+                        class="w-full rounded-xl border border-slate-700 bg-slate-800/70 text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/40 outline-none px-4 py-2.5"
+                        value="{{ old('app_powered_by', trim((string) \App\Models\Setting::get('app_powered_by', '')) ?: 'Powered by Trijaya Solution') }}">
+                    <p class="mt-1 text-[11px] text-slate-500">Ditulis di samping link domain pada footer laporan.</p>
+                </div>
+            </div>
+
             <div>
                 <p class="block text-sm font-medium text-slate-300 mb-2">Logo Aplikasi</p>
                 <div class="flex items-center gap-4">

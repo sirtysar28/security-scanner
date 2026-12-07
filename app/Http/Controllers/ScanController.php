@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\QuarantinedFile;
 use App\Models\Scan;
 use App\Models\Setting;
 use App\Models\Threat;
 use App\Models\Website;
+use App\Services\Pdf\ScanReportPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +29,7 @@ class ScanController extends Controller
         return view('scans.index', compact('scans'));
     }
 
-    public function show(Scan $scan)
+    public function show(Request $request, Scan $scan)
     {
         $this->authorizeScan(request(), $scan);
         $scan->load('website');
@@ -43,7 +45,15 @@ class ScanController extends Controller
             ->orderByDesc('risk_score')
             ->paginate(20, ['*'], 'file_page');
 
-        return view('scans.show', compact('scan', 'threats', 'files'));
+        $website = $scan->website;
+        $canQuarantine = $website && $website->scan_path
+            && ($request->user()->isAdmin() || $website->user_id === $request->user()->id);
+        $quarantinedPaths = QuarantinedFile::where('website_id', $scan->website_id)
+            ->where('status', 'quarantined')
+            ->pluck('original_path')
+            ->all();
+
+        return view('scans.show', compact('scan', 'threats', 'files', 'canQuarantine', 'quarantinedPaths'));
     }
 
     public function updateThreat(Request $request, Scan $scan, Threat $threat)
@@ -85,11 +95,27 @@ class ScanController extends Controller
         }
         $logo = is_file($logo) ? $logo : null;
 
+        $filename = 'Laporan-Scan-'.$scan->code.'-'.now()->format('Ymd-His');
+
+        // Fallback: pakai barryvdh/laravel-dompdf belum ter-install di server
+        // (composer install belum dijalankan) — generate PDF asli dengan engine
+        // bawaan aplikasi (SimplePdf, tanpa dependensi) sehingga export tetap
+        // menghasilkan file .pdf yang diunduh, bukan mode cetak halaman.
+        if (! class_exists(Pdf::class)) {
+            $binary = (new ScanReportPdf($scan, $threats, $files, $logo))->build();
+
+            return response($binary, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="'.$filename.'.pdf"',
+                'Content-Length' => strlen($binary),
+            ]);
+        }
+
         $pdf = Pdf::loadView('scans.pdf', compact('scan', 'threats', 'files', 'logo'));
         $pdf->setPaper('a4', 'portrait');
         $pdf->setOption('isPhpEnabled', true);
 
-        return $pdf->download('Laporan-Scan-'.$scan->code.'-'.now()->format('Ymd-His').'.pdf');
+        return $pdf->download($filename.'.pdf');
     }
 
     public function destroy(Request $request, Scan $scan)

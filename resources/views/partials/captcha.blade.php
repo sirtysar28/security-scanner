@@ -10,7 +10,8 @@
         <button type="button" id="captcha-refresh" title="Klik gambar untuk ganti kode"
             class="shrink-0 rounded-xl border border-slate-700 bg-slate-800/70 p-0.5 overflow-hidden hover:border-emerald-500/50 transition">
             <img src="{{ route('captcha') }}" alt="Captcha" id="captcha-image"
-                 class="h-[46px] w-[130px] object-cover rounded-[10px]">
+                 style="width:160px;height:56px;object-fit:fill" width="160" height="56"
+                 class="rounded-xl">
         </button>
         <button type="button" id="captcha-reload" title="Muat ulang"
             class="shrink-0 grid place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-400 hover:text-emerald-400 hover:border-emerald-500/50 transition w-12">

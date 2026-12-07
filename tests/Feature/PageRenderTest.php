@@ -45,6 +45,8 @@ class PageRenderTest extends TestCase
         $this->get(route('rules.index'))->assertOk();
         $this->get(route('rules.create'))->assertOk();
         $this->get(route('events.index'))->assertOk();
+        $this->get(route('quarantine.index'))->assertOk();
+        $this->get(route('quarantine.index', ['status' => 'all']))->assertOk();
         $this->get(route('settings.index'))->assertOk();
         $this->get(route('settings.index', ['tab' => 'profile']))->assertOk();
         $this->get(route('settings.index', ['tab' => 'security']))->assertOk();

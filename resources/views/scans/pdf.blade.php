@@ -41,6 +41,8 @@
     ];
     $url = $scan->summary['url'] ?? null;
     $app = app_branding('app_name');
+    $footerLink = trim((string) \App\Models\Setting::get('app_footer_url', '')) ?: 'https://security-scanner.trijayasolution.com/';
+    $footerPowered = trim((string) \App\Models\Setting::get('app_powered_by', '')) ?: 'Powered by Trijaya Solution';
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -348,8 +350,11 @@
         $fApp  = {!! json_encode($app) !!};
         $fCode = {!! json_encode($scan->code) !!};
         $fDate = {!! json_encode(now()->format('d M Y H:i')) !!};
-        $pdf->page_script(function (int $PAGE_NUM, int $PAGE_COUNT, $pdf, $fontMetrics) use ($fApp, $fCode, $fDate) {
+        $fLink = {!! json_encode($footerLink) !!};
+        $fPowered = {!! json_encode($footerPowered) !!};
+        $pdf->page_script(function (int $PAGE_NUM, int $PAGE_COUNT, $pdf, $fontMetrics) use ($fApp, $fCode, $fDate, $fLink, $fPowered) {
             $font = $fontMetrics->getFont("dejavu sans", "normal");
+            $bold = $fontMetrics->getFont("dejavu sans", "bold");
             $gray = [0.42, 0.47, 0.55];
             $w = $pdf->get_width();
             $h = $pdf->get_height();
@@ -357,7 +362,10 @@
             $pdf->text(31, $h - 30, $fApp . "  |  Laporan Scan " . $fCode, $font, 7, $gray);
             $txt = "Halaman $PAGE_NUM dari $PAGE_COUNT";
             $pdf->text($w - 31 - $fontMetrics->getTextWidth($txt, $font, 7), $h - 30, $txt, $font, 7, $gray);
-            $pdf->text(31, $h - 22, "Dokumen dibuat otomatis pada " . $fDate . " oleh sistem keamanan.", $font, 7, $gray);
+            $pdf->text(31, $h - 22, $fLink, $bold, 7, [0.02, 0.59, 0.41]);
+            $pdf->text(31 + $fontMetrics->getTextWidth($fLink, $bold, 7) + 5, $h - 22, $fPowered, $font, 7, $gray);
+            $txt2 = "Dibuat otomatis " . $fDate;
+            $pdf->text($w - 31 - $fontMetrics->getTextWidth($txt2, $font, 7), $h - 22, $txt2, $font, 7, [0.58, 0.64, 0.72]);
         });
     }
     </script>

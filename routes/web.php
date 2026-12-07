@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DetectionRuleController;
+use App\Http\Controllers\QuarantineController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\SecurityEventController;
 use App\Http\Controllers\SettingController;
@@ -47,6 +48,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/scans/{scan}/pdf', [ScanController::class, 'exportPdf'])->name('scans.pdf');
     Route::delete('/scans/{scan}', [ScanController::class, 'destroy'])->name('scans.destroy');
     Route::patch('/scans/{scan}/threats/{threat}', [ScanController::class, 'updateThreat'])->name('threats.update');
+
+    // Quarantine (detect → review → quarantine → action)
+    Route::get('/quarantine', [QuarantineController::class, 'index'])->name('quarantine.index');
+    Route::post('/threats/{threat}/quarantine', [QuarantineController::class, 'quarantineThreat'])->name('threats.quarantine');
+    Route::post('/quarantine/{item}/restore', [QuarantineController::class, 'restore'])->name('quarantine.restore');
+    Route::delete('/quarantine/{item}', [QuarantineController::class, 'destroy'])->name('quarantine.destroy');
 
     // Detection rules (admin only)
     Route::middleware('can:admin')->group(function () {

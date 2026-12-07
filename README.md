@@ -22,9 +22,11 @@ Dibangun mengikuti arsitektur: **Laravel sebagai dashboard + orchestrator**, eng
 | 💯 **Risk Score 0–100** | `0-20 SAFE` · `21-40 LOW` · `41-60 MEDIUM` · `61-80 HIGH` · `81-100 CRITICAL` dengan breakdown per kategori |
 | ⏱️ **Scan otomatis** | Scheduler per 5 menit dengan frekuensi per website: 5min/jam/6jam/harian/mingguan |
 | 🔔 **Notifikasi** | Event log + email otomatis saat ancaman ditemukan (deteksi → karantina → review → action, **tidak auto-delete**) |
+| 🔒 **Karantina file** | File berbahaya dipindah keluar dari webroot ke `storage/app/quarantine` (chmod 0600, proteksi path traversal) — bisa **dipulihkan** atau **dihapus permanen** (admin) dari menu Karantina |
 | 📱 **Full Responsive + PWA** | Sidebar & bottom-nav mobile, manifest, service worker (offline page), installable ke homescreen |
 | 🎨 **Logo & favicon custom** | Upload sendiri via menu **Pengaturan → Tampilan** (default: logo Security Scanner) |
 | 🔌 **REST API** | `/api/v1/*` dengan Sanctum token |
+| 📄 **Export PDF laporan** | Laporan scan lengkap siap cetak. Pakai DomPDF bila tersedia; bila belum ter-install di server, otomatis pakai **engine PDF bawaan** (`SimplePdf` murni PHP, tanpa dependensi) — hasilnya tetap **file .pdf asli yang diunduh** |
 
 ---
 
@@ -68,6 +70,21 @@ DB_DATABASE=wss
 DB_USERNAME=root
 DB_PASSWORD=
 ```
+
+### 🚀 Deploy ke shared hosting (cPanel)
+Setelah upload/pull kode terbaru, **wajib jalankan composer install** agar paket baru (mis. DomPDF untuk export PDF kualitas tertinggi) terpasang:
+
+```bash
+cd ~/public_html/demo/security-scanner.trijayasolution.com
+composer install --no-dev --optimize-autoloader   # atau composer2 bila composer v1
+php artisan migrate --force
+php artisan storage:link
+php artisan config:cache && php artisan route:cache
+```
+
+> **Alternatif tanpa SSH:** upload folder `vendor/` dari komputer lokal (hasil `composer install`) via FTP/File Manager, lalu `php artisan migrate --force`.
+>
+> **Catatan Export PDF:** bila DomPDF belum terpasang, export otomatis memakai **engine PDF bawaan aplikasi** (`App\Services\Pdf\SimplePdf`, murni PHP tanpa dependensi) — hasilnya **tetap file .pdf asli yang diunduh**, bukan mode cetak halaman dan bukan error. Setelah `composer install` selesai, DomPDF langsung dipakai kembali tanpa perubahan kode.
 
 ### Queue worker (produksi)
 Default `QUEUE_CONNECTION=sync` agar langsung jalan tanpa worker. Untuk produksi:
@@ -122,12 +139,13 @@ curl http://localhost:8000/api/v1/health   # status engine
 
 ```
 app/
-├── Http/Controllers/          # Auth (captcha), Dashboard, Website, Scan, Rule, Event, Setting, Api
+├── Http/Controllers/          # Auth (captcha), Dashboard, Website, Scan, Rule, Event, Quarantine, Setting, Api
 ├── Jobs/RunScanJob.php        # Queue job scanning
-├── Models/                    # Website, Scan, ScanFile, Threat, FileIntegrity, DetectionRule, SecurityEvent, Setting
+├── Models/                    # Website, Scan, ScanFile, Threat, FileIntegrity, DetectionRule, SecurityEvent, QuarantinedFile, Setting
 ├── Notifications/             # ThreatsFound (mail+db), ResetPasswordNotification
 └── Services/
     ├── CaptchaService.php     # CAPTCHA GD (distorsi + noise, one-time)
+    ├── QuarantineService.php  # Karantina file (pindah keluar webroot, restore, hapus permanen)
     └── Scanner/
         ├── ScanOrchestrator.php  # Pipeline: discovery → engine → integrity → risk → report → notifikasi
         ├── PatternScanner.php    # Custom rule engine (risky functions + signatures + triples webshell)
@@ -146,10 +164,25 @@ public/
 
 ## ✅ Testing
 ```bash
-php artisan test    # 16 test: alur auth+captcha, lupa password, engine scanner, integrity, render halaman
+php artisan test    # 28 test: alur auth+captcha, lupa password, engine scanner, integrity, karantina, export PDF, render halaman
 ```
 
 ---
 
-> **Catatan keamanan:** sesuai workflow, aplikasi **tidak pernah menghapus file otomatis**. Alur yang disarankan: *detect → review → quarantine → action*. Folder `demo-site/` sengaja berisi kode berbahaya untuk pengujian — jangan pernah ditempatkan di webroot publik.
+## 🔒 Workflow Karantina
+Alur penanganan ancaman: **detect → review → quarantine → action**.
+
+1. **Detect** — scan menemukan file berbahaya (webshell, malware, dsb.)
+2. **Review** — buka laporan scan, periksa cuplikan kode & severity
+3. **Karantina** — klik tombol **🔒 Karantina** pada ancaman bersaldo file:
+   - file dipindah dari webroot ke `storage/app/quarantine/{website_id}/` (chmod 0600, tidak bisa diakses web)
+   - hash SHA-256, alasan, dan aktor dicatat di tabel `quarantined_files`
+   - Security Event **file_quarantined** tercatat; ancaman otomatis berstatus *Ditinjau*
+4. **Action** — dari menu **Karantina**:
+   - **↩ Pulihkan** — kembalikan file ke lokasi asal (ditolak bila sudah ada file di tujuan, tidak pernah menimpa)
+   - **🗑 Hapus Permanen** — khusus admin, menghapus file dari karantina secara permanen (selalu manual, tidak pernah otomatis)
+
+> Karantina aman dari *path traversal*: path relatif yang berisi `../` dan mencoba keluar dari scan path ditolak. Aksi karantina/pulihkan hanya untuk admin atau pemilik website; hapus permanen hanya admin.
+
+> **Catatan keamanan:** sesuai workflow, aplikasi **tidak pernah menghapus file otomatis**. Alur yang disarankan: *detect → review → quarantine → action* — gunakan menu **Karantina** untuk memindahkan file berbahaya keluar dari webroot, lalu pulihkan/hapus permanen setelah review. Folder `demo-site/` sengaja berisi kode berbahaya untuk pengujian — jangan pernah ditempatkan di webroot publik.
 # security-scanner

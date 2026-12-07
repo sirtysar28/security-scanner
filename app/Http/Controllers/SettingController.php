@@ -25,6 +25,8 @@ class SettingController extends Controller
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,svg,webp', 'max:2048'],
             'favicon' => ['nullable', 'image', 'mimes:png,ico,jpg,jpeg,svg,webp', 'max:1024'],
             'pwa_theme_color' => ['nullable', 'string', 'max:9'],
+            'app_footer_url' => ['nullable', 'string', 'max:255'],
+            'app_powered_by' => ['nullable', 'string', 'max:120'],
             'remove_logo' => ['nullable', 'boolean'],
             'remove_favicon' => ['nullable', 'boolean'],
         ], [
@@ -35,6 +37,10 @@ class SettingController extends Controller
         if ($data['app_name'] ?? null) {
             Setting::set('app_name', $data['app_name']);
         }
+
+        // Footer laporan PDF: link domain & powered by (kosong = kembali ke default)
+        Setting::set('app_footer_url', trim((string) ($data['app_footer_url'] ?? '')));
+        Setting::set('app_powered_by', trim((string) ($data['app_powered_by'] ?? '')));
 
         if ($request->boolean('remove_logo')) {
             $this->deleteFile(Setting::get('app_logo'));

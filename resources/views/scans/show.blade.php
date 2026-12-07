@@ -212,15 +212,27 @@
                             <span class="rounded-full border {{ $sb['class'] }} px-2 py-0.5 text-[10px] font-bold">{{ $sb['label'] }}</span>
                             <span class="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-mono text-slate-400 uppercase">{{ $threat->engine }}</span>
                             <p class="font-semibold text-white text-sm">{{ $threat->threat_type }}</p>
-                            <form method="POST" action="{{ route('threats.update', [$scan, $threat]) }}" class="ml-auto">
-                                @csrf @method('PATCH')
-                                <select name="status" onchange="this.form.submit()"
-                                    class="rounded-lg border border-slate-700 bg-slate-800 text-xs text-slate-300 px-2 py-1 focus:border-emerald-500 outline-none">
-                                    @foreach(['open' => 'Terbuka', 'acknowledged' => 'Ditinjau', 'resolved' => 'Selesai', 'false_positive' => 'False Positive'] as $val => $lbl)
-                                        <option value="{{ $val }}" @selected($threat->status === $val)>{{ $lbl }}</option>
-                                    @endforeach
-                                </select>
-                            </form>
+                            <div class="ml-auto flex items-center gap-2">
+                                @if($threat->file_path && $scan->website?->scan_path)
+                                    @if(in_array($threat->file_path, $quarantinedPaths))
+                                        <span class="rounded-full border border-purple-500/30 bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold text-purple-400" title="File sudah dipindahkan ke area karantina">🔒 DIKARANTINA</span>
+                                    @elseif($canQuarantine)
+                                        <form method="POST" action="{{ route('threats.quarantine', $threat) }}" onsubmit="return confirm('Karantina file {{ $threat->file_path }}?\nFile akan DIPINDAHKAN keluar dari webroot ke area karantina (tidak dihapus) dan dapat dipulihkan kembali.')">
+                                            @csrf
+                                            <button type="submit" class="rounded-lg border border-purple-500/30 bg-purple-500/10 px-2 py-1 text-[10px] font-bold text-purple-400 hover:bg-purple-500/20 transition" title="Pindahkan file ke area karantina">🔒 Karantina</button>
+                                        </form>
+                                    @endif
+                                @endif
+                                <form method="POST" action="{{ route('threats.update', [$scan, $threat]) }}">
+                                    @csrf @method('PATCH')
+                                    <select name="status" onchange="this.form.submit()"
+                                        class="rounded-lg border border-slate-700 bg-slate-800 text-xs text-slate-300 px-2 py-1 focus:border-emerald-500 outline-none">
+                                        @foreach(['open' => 'Terbuka', 'acknowledged' => 'Ditinjau', 'resolved' => 'Selesai', 'false_positive' => 'False Positive'] as $val => $lbl)
+                                            <option value="{{ $val }}" @selected($threat->status === $val)>{{ $lbl }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            </div>
                         </div>
                         <p class="mt-1.5 text-sm text-slate-400">{{ $threat->description }}</p>
                         @if($threat->file_path)
